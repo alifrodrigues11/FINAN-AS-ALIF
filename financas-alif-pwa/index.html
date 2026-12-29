@@ -725,8 +725,7 @@ function totalJurosRecebidos(){
       e.jurosOcorrencias.forEach(function(o){ if(o.status==="pago") s+=o.valor; });
       return;
     }
-    var frac = e.valorTotal ? (e.valorJuros/e.valorTotal) : 0;
-    e.parcelas.forEach(function(p){ if(p.status==="pago") s += p.valor*frac; });
+    e.parcelas.forEach(function(p){ if(p.status==="pago") s += jurosDaParcela(e,p); });
   });
   return s;
 }
@@ -740,8 +739,7 @@ function jurosPendenteTotal(){
     if(e.tipoCobranca==="juros"){
       e.jurosOcorrencias.forEach(function(o){ if(o.status!=="pago") s+=o.valor; });
     } else {
-      var frac = e.valorTotal ? (e.valorJuros/e.valorTotal) : 0;
-      e.parcelas.forEach(function(p){ if(p.status!=="pago") s += p.valor*frac; });
+      e.parcelas.forEach(function(p){ if(p.status!=="pago") s += jurosDaParcela(e,p); });
     }
   });
   return s;
@@ -753,8 +751,7 @@ function principalPendenteTotal(){
     if(e.tipoCobranca==="juros"){
       if(e.status!=="quitado") s += e.valorOriginal;
     } else {
-      var frac = e.valorTotal ? (e.valorJuros/e.valorTotal) : 0;
-      e.parcelas.forEach(function(p){ if(p.status!=="pago") s += p.valor*(1-frac); });
+      e.parcelas.forEach(function(p){ if(p.status!=="pago") s += (p.valor-jurosDaParcela(e,p)); });
     }
   });
   return s;
@@ -767,8 +764,7 @@ function jurosAReceberMes(mk){
     if(e.tipoCobranca==="juros"){
       e.jurosOcorrencias.forEach(function(o){ if(o.mesAno===mk && o.status!=="pago") s+=o.valor; });
     } else {
-      var frac = e.valorTotal ? (e.valorJuros/e.valorTotal) : 0;
-      e.parcelas.forEach(function(p){ if(monthKey(p.vencimento)===mk && p.status!=="pago") s += p.valor*frac; });
+      e.parcelas.forEach(function(p){ if(monthKey(p.vencimento)===mk && p.status!=="pago") s += jurosDaParcela(e,p); });
     }
   });
   return s;
@@ -779,8 +775,7 @@ function jurosRecebidoMes(mk){
     if(e.tipoCobranca==="juros"){
       e.jurosOcorrencias.forEach(function(o){ if(o.mesAno===mk && o.status==="pago") s+=o.valor; });
     } else {
-      var frac = e.valorTotal ? (e.valorJuros/e.valorTotal) : 0;
-      e.parcelas.forEach(function(p){ if(p.status==="pago" && p.dataPagamento && monthKey(p.dataPagamento)===mk) s += p.valor*frac; });
+      e.parcelas.forEach(function(p){ if(p.status==="pago" && p.dataPagamento && monthKey(p.dataPagamento)===mk) s += jurosDaParcela(e,p); });
     }
   });
   return s;
@@ -794,8 +789,7 @@ function itensJurosAReceberMes(mk){
     } else {
       e.parcelas.forEach(function(p){
         if(monthKey(p.vencimento)===mk && p.status!=="pago"){
-          var frac = e.valorTotal ? (e.valorJuros/e.valorTotal) : 0;
-          out.push({emp:e, valor:p.valor*frac, vencimento:p.vencimento, label:"Juros da parcela "+p.numero+"/"+e.qtdParcelas});
+          out.push({emp:e, valor:jurosDaParcela(e,p), vencimento:p.vencimento, label:"Juros da parcela "+p.numero+"/"+e.qtdParcelas});
         }
       });
     }
@@ -808,8 +802,7 @@ function itensJurosRecebidoMes(mk){
     if(e.tipoCobranca==="juros"){
       e.jurosOcorrencias.forEach(function(o){ if(o.mesAno===mk && o.status==="pago") out.push({emp:e, valor:o.valor, data:o.dataPagamento||o.vencimento, label:"Juro de "+monthLabel(o.mesAno)}); });
     } else {
-      var frac = e.valorTotal ? (e.valorJuros/e.valorTotal) : 0;
-      e.parcelas.forEach(function(p){ if(p.status==="pago" && p.dataPagamento && monthKey(p.dataPagamento)===mk) out.push({emp:e, valor:p.valor*frac, data:p.dataPagamento, label:"Juros da parcela "+p.numero+"/"+e.qtdParcelas}); });
+      e.parcelas.forEach(function(p){ if(p.status==="pago" && p.dataPagamento && monthKey(p.dataPagamento)===mk) out.push({emp:e, valor:jurosDaParcela(e,p), data:p.dataPagamento, label:"Juros da parcela "+p.numero+"/"+e.qtdParcelas}); });
     }
   });
   return out.sort(function(a,b){ return cmpKey(a.data,b.data); });
@@ -833,8 +826,7 @@ function itensJurosRecebidosTodos(){
     if(e.tipoCobranca==="juros"){
       e.jurosOcorrencias.forEach(function(o){ if(o.status==="pago") out.push({emp:e, valor:o.valor, vencimento:o.dataPagamento||o.vencimento, label:"Juro de "+monthLabel(o.mesAno)}); });
     } else {
-      var frac = e.valorTotal ? (e.valorJuros/e.valorTotal) : 0;
-      e.parcelas.forEach(function(p){ if(p.status==="pago") out.push({emp:e, valor:p.valor*frac, vencimento:p.dataPagamento||p.vencimento, label:"Juros da parcela "+p.numero+"/"+e.qtdParcelas}); });
+      e.parcelas.forEach(function(p){ if(p.status==="pago") out.push({emp:e, valor:jurosDaParcela(e,p), vencimento:p.dataPagamento||p.vencimento, label:"Juros da parcela "+p.numero+"/"+e.qtdParcelas}); });
     }
   });
   return out.sort(function(a,b){ return cmpKey(b.vencimento,a.vencimento); });
@@ -848,8 +840,7 @@ function jurosAtrasadosAntesDe(mk){
     if(e.tipoCobranca==="juros"){
       e.jurosOcorrencias.forEach(function(o){ if(cmpKey(o.mesAno,mk)<0 && o.status!=="pago") s+=o.valor; });
     } else {
-      var frac = e.valorTotal ? (e.valorJuros/e.valorTotal) : 0;
-      e.parcelas.forEach(function(p){ if(cmpKey(monthKey(p.vencimento),mk)<0 && p.status!=="pago" && p.status!=="cancelado") s += p.valor*frac; });
+      e.parcelas.forEach(function(p){ if(cmpKey(monthKey(p.vencimento),mk)<0 && p.status!=="pago" && p.status!=="cancelado") s += jurosDaParcela(e,p); });
     }
   });
   return s;
@@ -1042,8 +1033,8 @@ function excluirSaidaItem(kind, parentId, subId){
   }
 }
 
-function addPessoa(nome){
-  var p = { id: uid("pes"), nome: nome };
+function addPessoa(nome, whatsapp){
+  var p = { id: uid("pes"), nome: nome, whatsapp: whatsapp||"" };
   STATE.pessoas.push(p);
   return p;
 }
@@ -1078,11 +1069,17 @@ function addEmprestimo(data){
   }
 
   var qtd = data.qtdParcelas || 1;
-  var jurosModo = data.jurosModo === "mensal" ? "mensal" : "total";
+  var jurosModo = data.jurosModo === "mensal" || data.jurosModo === "fixo" ? data.jurosModo : "total";
   var mesesJuros = jurosModo === "mensal" ? qtd : 1;
   var jurosVal = data.valorOriginal * (data.juros/100) * mesesJuros;
   var total = data.valorOriginal + jurosVal;
   var valorParcelaBase = Math.round((total/qtd)*100)/100;
+  if(jurosModo === "fixo"){
+    total = totalCombinado(data.valorParcela, qtd, data.valorOriginal);
+    jurosVal = r2(total - data.valorOriginal);
+    valorParcelaBase = r2(data.valorParcela);
+    data.juros = Math.round(jurosVal/data.valorOriginal*1000)/10;
+  }
   var soma = 0, parcelas=[];
   for(var i=1;i<=qtd;i++){
     var v = (i===qtd) ? Math.round((total-soma)*100)/100 : valorParcelaBase;
@@ -1319,6 +1316,7 @@ function render(){
   if(UI.modal==="novo-emprestimo") Forms.updateJurosPreview();
   if(UI.modal==="simulador-juros") Forms.updateSimuladorPreview();
   if(UI.modal==="estender-emprestimo" || UI.modal==="estender-parcelada") Forms.previewEstender();
+  if(UI.modal==="mais-dinheiro" || UI.modal==="mudar-juros" || UI.modal==="mudar-parcelas") Forms.previewConfigEmp();
 }
 
 function renderShell(animar){
@@ -1729,8 +1727,8 @@ function pageEmprestimos(){
 /* parte de juros de um item do calendário */
 function jurosDoItem(it){
   if(it.tipo==="juros") return it.valor;
-  var e = it.emp; var frac = e.valorTotal ? (e.valorJuros/e.valorTotal) : 0;
-  return it.valor*frac;
+  var p = it.emp.parcelas.find(function(x){ return String(x.numero)===String(it.ref); });
+  return p ? jurosDaParcela(it.emp, p) : 0;
 }
 function empCalendarGrid(mk, dias){
   var p = mk.split("-").map(Number);
@@ -1791,7 +1789,9 @@ function sheetEmpDia(iso){
     if(!quitado && e.status!=="vendido"){
       html += '<button class="btn btn-primary" onclick="Actions.quitarDoDia(\''+e.id+'\',\''+it.tipo+'\',\''+it.ref+'\')">Quitou tudo</button>';
     }
-    html += '</div></div>';
+    html += '</div>';
+    if(!it.pago && !quitado && e.status!=="vendido") html += '<div class="btn-row" style="margin-top:8px;">'+botaoCobrar(e.id, it.tipo, it.ref, false)+'</div>';
+    html += '</div>';
   });
   if(!its.length) html += '<div class="empty">Nada por aqui.</div>';
   html += '<div class="btn-row" style="margin-top:6px;"><button class="btn btn-secondary" onclick="Modals.close()">Fechar</button></div>';
@@ -1821,10 +1821,12 @@ function pagePessoaDetalhe(){
 
   html += '<div class="card section">';
   html += '<div class="kpi-line"><span>Quanto pegou</span><span class="v num">'+fmtBRL(totalEmp)+'</span></div>';
-  html += '<div class="kpi-line"><span>Juros combinados/recebidos</span><span class="v num">'+fmtBRL(totalJur)+'</span></div>';
+  html += '<div class="kpi-line"><span>Juros combinados</span><span class="v num">'+fmtBRL(totalJur)+'</span></div>';
+  html += linhaKpi("Juros já pagos", fmtBRL(emps.reduce(function(s,e){ return s+jurosPagoEmprestimo(e); },0)));
   html += '<div class="kpi-line"><span>Já pagou</span><span class="v num">'+fmtBRL(totalReceb)+'</span></div>';
   html += '<div class="kpi-line"><span>Falta receber</span><span class="v num">'+fmtBRL(saldoRest)+'</span></div>';
   html += '<div class="kpi-line"><span>Próximo pagamento</span><span class="v">'+(proximoPagamento?(fmtDate(proximoPagamento)+(atrasadoProx?' ⚠️':'')):"—")+'</span></div>';
+  html += '<div class="kpi-line"><span>WhatsApp</span><span class="v">'+(p.whatsapp?esc(fmtWhatsapp(p.whatsapp))+' ':'')+'<button class="btn btn-sm btn-secondary" style="margin-left:6px;" onclick="Modals.open(\'whatsapp\',\''+pid+'\')">'+(p.whatsapp?"Alterar":"Adicionar")+'</button></span></div>';
   html += '</div>';
 
   html += '<div class="section"><button class="btn btn-secondary" onclick="Modals.open(\'novo-emprestimo\',\''+pid+'\')">+ Novo empréstimo para '+esc(p.nome)+'</button></div>';
@@ -2186,6 +2188,8 @@ window.Forms = {
     var qtdWrap = document.getElementById("qtd-emp-wrap");
     var diaWrap = document.getElementById("dia-juros-wrap");
     var qtdJurosWrap = document.getElementById("qtd-juros-wrap");
+    document.getElementById("juros-pct-wrap").style.display = tipo==="fixo" ? "none" : "block";
+    document.getElementById("valor-parc-wrap").style.display = tipo==="fixo" ? "block" : "none";
     if(tipo==="juros"){
       if(hint) hint.textContent = "Ela paga só o juro todo mês; o valor emprestado (principal) você recebe de volta quando ela quitar.";
       if(jurosModoWrap) jurosModoWrap.style.display = "none";
@@ -2193,8 +2197,8 @@ window.Forms = {
       if(diaWrap) diaWrap.style.display = "block";
       if(qtdJurosWrap) qtdJurosWrap.style.display = "block";
     } else {
-      if(hint) hint.textContent = "Principal + juros divididos em parcelas iguais.";
-      if(jurosModoWrap) jurosModoWrap.style.display = "block";
+      if(hint) hint.textContent = tipo==="fixo" ? "Você diz quantas parcelas e o valor de cada uma. O app calcula os juros." : "Principal + juros divididos em parcelas iguais.";
+      if(jurosModoWrap) jurosModoWrap.style.display = tipo==="fixo" ? "none" : "block";
       if(qtdWrap) qtdWrap.style.display = "flex";
       if(diaWrap) diaWrap.style.display = "none";
       if(qtdJurosWrap) qtdJurosWrap.style.display = "none";
@@ -2220,6 +2224,15 @@ window.Forms = {
     }
 
     var qtd = parseInt(document.getElementById("f_qtd_emp").value,10) || 1;
+    if(tipoCobranca==="fixo"){
+      var vp = lerNum("f_valor_parc");
+      if(!vp){ box.innerHTML = '<div class="hint" style="margin:0;">Informe o valor de cada parcela.</div>'; return; }
+      var tf = totalCombinado(vp, qtd, valor);
+      if(tf<valor){ box.innerHTML = '<div class="hint" style="margin:0;">Assim o total fica menor que o valor emprestado.</div>'; return; }
+      box.innerHTML = linhaKpi("Vai pagar", qtd+" × "+fmtBRL(vp))+linhaKpi("Total a receber", fmtBRL(tf))
+        + linhaKpi("Juros (seu ganho)", fmtBRL(tf-valor)+" • "+(Math.round((tf-valor)/valor*1000)/10)+"%");
+      return;
+    }
     var modo = document.getElementById("f_juros_modo").value;
     var meses = modo==="mensal" ? qtd : 1;
     var jurosVal = valor * (juros/100) * meses;
@@ -2284,6 +2297,9 @@ function modalContent(){
   if(m==="emp-dia") return sheetEmpDia(UI.modalData);
   if(m==="detalhe") return sheetDetalhe(UI.modalData);
   if(m==="alarmes") return sheetAlarmes();
+  if(m==="config-emprestimo") return sheetConfigEmprestimo(UI.modalData);
+  if(m==="mais-dinheiro" || m==="mudar-juros" || m==="mudar-parcelas") return sheetMudarEmprestimo(UI.modalData, m);
+  if(m==="whatsapp") return sheetWhatsapp(UI.modalData);
   if(m==="ver-anexo") return sheetVerAnexo(UI.modalData);
   if(m==="estender-emprestimo") return sheetEstenderEmprestimo(UI.modalData);
   if(m==="estender-parcelada") return sheetEstenderParcelada(UI.modalData);
@@ -2524,11 +2540,13 @@ function sheetNovoEmprestimo(pessoaIdPre){
     + '<div class="form-scroll">'
     + '<div class="field"><label>Pessoa</label>'
     + '<select id="f_pessoa_sel" onchange="Forms.togglePessoaNova(this)"><option value="__novo__">+ Nova pessoa…</option>'+pessoasOpts+'</select></div>'
-    + '<div class="field" id="f_pessoa_nome_wrap"'+(temPre?' style="display:none;"':'')+'><label>Nome da pessoa</label><input id="f_pessoa_nome" type="text" placeholder="Ex: Ana" value=""></div>'
+    + '<div class="field" id="f_pessoa_nome_wrap"'+(temPre?' style="display:none;"':'')+'><label>Nome da pessoa</label><input id="f_pessoa_nome" type="text" placeholder="Ex: Ana" value="">'
+    + '<label style="margin-top:12px;">WhatsApp (opcional)</label>'+campoWhatsapp("")+'</div>'
     + '<div class="field-row"><div class="field"><label>Valor emprestado (R$)</label><input id="f_valor_emp" type="number" step="0.01" min="0" placeholder="0,00" oninput="Forms.updateJurosPreview()"></div>'
     + '<div class="field"><label>Data do empréstimo</label><input id="f_data_emp" type="date" value="'+todayISO()+'"></div></div>'
     + '<div class="field"><label>Como será pago</label><div class="segmented" id="tipo-cobranca-seg">'
-    + '<button type="button" class="active" onclick="Forms.pickTipoCobranca(this,\'parcelado\')">Parcelas fixas</button>'
+    + '<button type="button" class="active" onclick="Forms.pickTipoCobranca(this,\'parcelado\')">Parcelas com %</button>'
+    + '<button type="button" onclick="Forms.pickTipoCobranca(this,\'fixo\')">Eu escolho a parcela</button>'
     + '<button type="button" onclick="Forms.pickTipoCobranca(this,\'juros\')">Só juros por mês</button>'
     + '</div><input type="hidden" id="f_tipo_cobranca" value="parcelado">'
     + '<div class="hint" id="tipo-cobranca-hint">Principal + juros divididos em parcelas iguais.</div></div>'
@@ -2537,12 +2555,13 @@ function sheetNovoEmprestimo(pessoaIdPre){
     + '<button type="button" onclick="Forms.pickJurosModo(this,\'total\')">% total (uma vez)</button>'
     + '</div><input type="hidden" id="f_juros_modo" value="mensal">'
     + '<div class="hint" id="juros-modo-hint">Juros incidem a cada mês até a última parcela (ex: 10% ao mês em 3 parcelas = 30% no total).</div></div>'
-    + '<div class="field"><label>Juros'+'</label><div class="chiprow">'
+    + '<div class="field" id="juros-pct-wrap"><label>Juros'+'</label><div class="chiprow">'
     + JUROS_RAPIDOS.map(function(j,i){ return '<button type="button" class="chip'+(i===0?" active":"")+'" onclick="Forms.pickJuros(this,'+j+')">'+j+'%</button>'; }).join("")
     + '</div><input type="hidden" id="f_juros" value="0">'
     + '<input id="f_juros_custom" type="number" step="0.1" placeholder="Ou outro %" style="margin-top:8px;width:100%;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:11px 12px;font-size:14.5px;" oninput="Forms.updateJurosPreview()"></div>'
     + '<div class="field-row" id="qtd-emp-wrap"><div class="field"><label>Qtd. parcelas</label><input id="f_qtd_emp" type="number" min="1" step="1" value="1" oninput="Forms.updateJurosPreview()"></div>'
     + '<div class="field"><label>1º pagamento</label><input id="f_prim_emp" type="date" value="'+todayISO()+'"></div></div>'
+    + '<div class="field" id="valor-parc-wrap" style="display:none;"><label>Valor de cada parcela (R$)</label><input id="f_valor_parc" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ex: 150,00" oninput="Forms.updateJurosPreview()"></div>'
     + '<div class="field" id="dia-juros-wrap" style="display:none;"><label>Dia do vencimento mensal do juro</label><input id="f_prim_emp_juros" type="date" value="'+todayISO()+'"></div>'
     + '<div class="field" id="qtd-juros-wrap" style="display:none;"><label>Quantidade de parcelas</label><input id="f_qtd_parcelas_juros" type="number" min="1" step="1" placeholder="Deixe em branco para indefinido"><div class="hint">Quantos meses de juros você vai receber ao todo. Deixe em branco se ainda não sabe.</div></div>'
     + '<div class="field"><label>Observações</label><textarea id="f_obs_emp"></textarea></div>'
@@ -2572,8 +2591,10 @@ function sheetVerEmprestimo(id){
       + '</div>';
     html2 += '<div class="card" style="margin-bottom:12px;">'
       + '<div class="kpi-line"><span>Juro mensal ('+e.jurosPercent+'%)</span><span class="v num">'+fmtBRL(e.jurosMensal)+'/mês</span></div>'
+      + resumoJurosHTML(e)
       + (e.quitacao ? '<div class="kpi-line"><span>Quitado em</span><span class="v">'+fmtDate(e.quitacao.data)+' • '+fmtBRL(e.quitacao.valorPrincipal+e.quitacao.valorJurosIncluso)+'</span></div>' : '')
       + '</div>';
+    if(!selAtivo) html2 += botaoConfigEmp(e);
     html2 += '<div class="section-head"><h2 style="font-size:13px;">Juros mensais</h2>'
       + (e.jurosOcorrencias.length ? '<button class="link" onclick="Actions.toggleSelecaoParcelas(\''+e.id+'\',\'juros\')">'+(selAtivo?"Cancelar":"Selecionar")+'</button>' : '')
       + '</div><div class="list" style="margin-bottom:'+(selAtivo?"4px":"12px")+';">';
@@ -2593,6 +2614,7 @@ function sheetVerEmprestimo(id){
         + '<div style="text-align:right;">'+statusPill(o.status)+'<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">'
         + (o.status!=="pago" && e.ativa ? '<button class="btn btn-sm btn-primary" onclick="Actions.pagarJurosEmp(\''+e.id+'\',\''+o.mesAno+'\')">Registrar recebimento</button>' : '')
         + (o.status!=="pago" && e.ativa ? '<button class="btn btn-sm btn-secondary" onclick="Actions.toggleJurosDataPick(\''+o.mesAno+'\')">Registrar com data…</button>' : '')
+        + (o.status!=="pago" && podeCobrar(e, o.vencimento) ? botaoCobrar(e.id, "juros", o.mesAno, true) : '')
         + '<button class="btn btn-sm btn-danger" onclick="Actions.excluirJurosOcorrencia(\''+e.id+'\',\''+o.mesAno+'\')">Excluir</button>'
         + '</div></div>'
         + (pickAberto ? '<div style="flex-basis:100%;display:flex;gap:8px;margin-top:8px;align-items:center;">'
@@ -2635,8 +2657,10 @@ function sheetVerEmprestimo(id){
   html += '<div class="card" style="margin-bottom:12px;">'
     + '<div class="kpi-line"><span>Valor original</span><span class="v num">'+fmtBRL(e.valorOriginal)+'</span></div>'
     + '<div class="kpi-line"><span>Juros ('+jurosLabel+')</span><span class="v num">'+fmtBRL(e.valorJuros)+'</span></div>'
+    + resumoJurosHTML(e)
     + (e.venda ? '<div class="kpi-line"><span>Vendido para</span><span class="v">'+esc(e.venda.compradorNome)+' por '+fmtBRL(e.venda.valorVenda)+'</span></div>' : '')
     + '</div>';
+  if(!selAtivo) html += botaoConfigEmp(e);
   html += '<div class="section-head"><h2 style="font-size:13px;">Parcelas</h2>'
     + '<button class="link" onclick="Actions.toggleSelecaoParcelas(\''+e.id+'\',\'parcelado\')">'+(selAtivo?"Cancelar":"Selecionar")+'</button></div>'
     + '<div class="list" style="margin-bottom:'+(selAtivo?"4px":"12px")+';">';
@@ -2654,6 +2678,7 @@ function sheetVerEmprestimo(id){
       + '<div class="info"><div class="title">Parcela '+p.numero+'/'+e.qtdParcelas+'</div><div class="meta">'+fmtDate(p.vencimento)+(p.dataPagamento?' • pago em '+fmtDate(p.dataPagamento):'')+'</div></div>'
       + '<div style="text-align:right;">'+statusPill(p.status)+'<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">'
       + (p.status!=="pago" && e.status!=="vendido" ? '<button class="btn btn-sm btn-primary" onclick="Actions.pagarParcelaEmp(\''+e.id+'\','+p.numero+')">Registrar recebimento</button>' : '')
+      + (p.status!=="pago" && podeCobrar(e, p.vencimento) ? botaoCobrar(e.id, "parcela", p.numero, true) : '')
       + '<button class="btn btn-sm btn-danger" onclick="Actions.excluirParcelaEmp(\''+e.id+'\','+p.numero+')">Excluir</button>'
       + '</div></div></div>';
   });
@@ -2817,13 +2842,6 @@ window.Actions = {
   },
   encerrarRecorrente: function(id){ encerrarRecorrente(id); Modals.close(); scheduleSave(); showToast("Recorrência encerrada"); },
   salvarEmprestimo: function(pessoaIdPre){
-    var sel = document.getElementById("f_pessoa_sel").value;
-    var pessoaId;
-    if(sel==="__novo__"){
-      var nome = document.getElementById("f_pessoa_nome").value.trim();
-      if(!nome){ showToast("Informe o nome da pessoa."); return; }
-      pessoaId = addPessoa(nome).id;
-    } else { pessoaId = sel; }
     var valor = parseFloat(document.getElementById("f_valor_emp").value);
     var data = document.getElementById("f_data_emp").value || todayISO();
     var custom = parseFloat(document.getElementById("f_juros_custom").value);
@@ -2831,6 +2849,21 @@ window.Actions = {
     var tipoCobranca = document.getElementById("f_tipo_cobranca").value;
     var obs = document.getElementById("f_obs_emp").value.trim();
     if(!valor || valor<=0){ showToast("Informe o valor emprestado."); return; }
+    if(tipoCobranca==="fixo"){
+      var valorParc = lerNum("f_valor_parc"), qtdF = parseInt(document.getElementById("f_qtd_emp").value,10) || 1;
+      if(!valorParc){ showToast("Informe o valor de cada parcela."); return; }
+      if(totalCombinado(valorParc, qtdF, valor)<valor){ showToast("O total das parcelas é menor que o valor emprestado."); return; }
+    }
+    var sel = document.getElementById("f_pessoa_sel").value;
+    var pessoaId;
+    if(sel==="__novo__"){
+      var nome = document.getElementById("f_pessoa_nome").value.trim();
+      if(!nome){ showToast("Informe o nome da pessoa."); return; }
+      var zapTxt = document.getElementById("f_whatsapp").value.trim();
+      var zap = normalizarWhatsapp(zapTxt);
+      if(zapTxt && !zap){ showToast("WhatsApp inválido. Use DDD + número."); return; }
+      pessoaId = addPessoa(nome, zap).id;
+    } else { pessoaId = sel; }
     var emp;
     if(tipoCobranca==="juros"){
       var primJ = document.getElementById("f_prim_emp_juros").value || todayISO();
@@ -2840,8 +2873,8 @@ window.Actions = {
     } else {
       var qtd = parseInt(document.getElementById("f_qtd_emp").value,10) || 1;
       var prim = document.getElementById("f_prim_emp").value || todayISO();
-      var jurosModo = document.getElementById("f_juros_modo").value;
-      emp = addEmprestimo({pessoaId:pessoaId, valorOriginal:valor, juros:juros||0, jurosModo:jurosModo, tipoCobranca:"parcelado", dataEmprestimo:data, qtdParcelas:qtd, primeiraDataPagamento:prim, observacao:obs});
+      var jurosModo = tipoCobranca==="fixo" ? "fixo" : document.getElementById("f_juros_modo").value;
+      emp = addEmprestimo({valorParcela:valorParc, pessoaId:pessoaId, valorOriginal:valor, juros:juros||0, jurosModo:jurosModo, tipoCobranca:"parcelado", dataEmprestimo:data, qtdParcelas:qtd, primeiraDataPagamento:prim, observacao:obs});
     }
     Modals.close(); scheduleSave(); showToast("Empréstimo registrado ✓");
     UI.page="pessoa"; UI.pessoaSel=pessoaId; render();
@@ -3107,6 +3140,308 @@ function fallbackDownload(text, filename){
 window.Forms.togglePessoaNova = function(sel){
   var wrap = document.getElementById("f_pessoa_nome_wrap");
   wrap.style.display = sel.value==="__novo__" ? "block" : "none";
+};
+
+/* ============================== CONFIGURAÇÕES DO EMPRÉSTIMO ============================== */
+function r2(n){ return Math.round((Number(n)||0)*100)/100; }
+function achaEmp(id){ return STATE.emprestimos.find(function(x){ return x.id===id; }); }
+/* juros dentro de uma parcela. Depois de uma mudança no empréstimo o valor fica gravado
+   na própria parcela, para o que já foi pago não mudar */
+function jurosDaParcela(e, p){
+  if(typeof p.juros==="number") return p.juros;
+  return e.valorTotal ? p.valor*(e.valorJuros/e.valorTotal) : 0;
+}
+function congelarJuros(e){ e.parcelas.forEach(function(p){ p.juros = r2(jurosDaParcela(e,p)); }); }
+function parcelasPendentes(e){
+  return e.parcelas.filter(function(x){ return x.status!=="pago" && x.status!=="cancelado"; })
+    .sort(function(a,b){ return cmpKey(a.vencimento,b.vencimento) || a.numero-b.numero; });
+}
+function jurosPagoEmprestimo(e){
+  if(e.tipoCobranca==="juros") return jurosTotalEmprestimo(e);
+  return e.parcelas.reduce(function(s,p){ return p.status==="pago" ? s+jurosDaParcela(e,p) : s; },0);
+}
+function jurosFaltaEmprestimo(e){
+  if(e.status==="vendido" || e.status==="quitado") return 0;
+  return parcelasPendentes(e).reduce(function(s,p){ return s+jurosDaParcela(e,p); },0);
+}
+/* 3 × 33,33 vira 100,00: a diferença de centavos vai para a última parcela */
+function totalCombinado(valor, n, alvo){
+  var t = r2(valor*n);
+  return Math.abs(t-alvo) <= 0.005*n+0.0001 ? r2(alvo) : t;
+}
+/* depois de mexer, a porcentagem mostrada é a do empréstimo inteiro */
+function atualizarPercentual(e){
+  e.jurosModo = "fixo";
+  e.jurosPercent = e.valorOriginal ? Math.round(e.valorJuros/e.valorOriginal*1000)/10 : 0;
+}
+function dividirCentavos(total, n){
+  var base = Math.floor(total/n*100+0.000001)/100, out = [], soma = 0;
+  for(var i=0;i<n;i++){ var v = i===n-1 ? r2(total-soma) : base; soma = r2(soma+v); out.push(v); }
+  return out;
+}
+/* refaz o que falta pagar em n parcelas que somam "total"; as pagas não mudam */
+function reprogramarParcelas(e, n, total, valorCada, dinheiroNovo){
+  congelarJuros(e);
+  var pend = parcelasPendentes(e);
+  var totalAntes = pend.reduce(function(s,p){ return s+p.valor; },0);
+  var jurosAntes = pend.reduce(function(s,p){ return s+p.juros; },0);
+  var jurosNovo = r2(total - (totalAntes-jurosAntes) - (dinheiroNovo||0));
+  var sai = pend.slice(n);
+  e.parcelas = e.parcelas.filter(function(p){ return sai.indexOf(p)===-1; });
+  pend = pend.slice(0,n);
+  var ult = ultimaParcela(e.parcelas), dia = dayOf(e.primeiraDataPagamento);
+  var num = ult ? ult.numero : 0, venc = ult ? ult.vencimento : null;
+  while(pend.length<n){
+    venc = venc ? proximoVencimentoApos(venc, dia) : e.primeiraDataPagamento;
+    var nova = { numero:++num, valor:0, juros:0, vencimento:venc, status:"pendente", dataPagamento:null };
+    e.parcelas.push(nova); pend.push(nova);
+  }
+  var js = dividirCentavos(jurosNovo, n), soma = 0;
+  pend.forEach(function(p,i){
+    p.valor = i===n-1 ? r2(total-soma) : r2(valorCada); soma = r2(soma+p.valor);
+    p.juros = js[i];
+  });
+  e.valorOriginal = r2(e.valorOriginal+(dinheiroNovo||0));
+  e.valorTotal = r2(e.valorTotal + total - totalAntes);
+  e.valorJuros = r2(e.valorJuros + jurosNovo - jurosAntes);
+  e.qtdParcelas = ultimaParcela(e.parcelas).numero;
+  e.status = "ativo";
+  atualizarPercentual(e);
+}
+/* só juros: muda o valor mensal a partir de um mês; os meses pagos e os anteriores não mudam */
+function mudarJurosMensal(e, percent, mesInicio){
+  e.jurosPercent = percent;
+  e.jurosMensal = r2(e.valorOriginal*percent/100);
+  e.jurosOcorrencias.forEach(function(o){
+    if(o.status!=="pago" && cmpKey(o.mesAno,mesInicio)>=0) o.valor = e.jurosMensal;
+  });
+}
+function lerNum(id){
+  var el = document.getElementById(id);
+  var v = el ? parseFloat(String(el.value).replace(",",".")) : NaN;
+  return isNaN(v) || v<0 ? null : v;
+}
+function linhaKpi(nome, valor){ return '<div class="kpi-line"><span>'+nome+'</span><span class="v num">'+valor+'</span></div>'; }
+function resumoJurosHTML(e){
+  var html = linhaKpi("Juros já pagos", '<span style="color:var(--accent-strong)">'+fmtBRL(jurosPagoEmprestimo(e))+'</span>');
+  if(e.tipoCobranca!=="juros") html += linhaKpi("Juros que faltam", fmtBRL(jurosFaltaEmprestimo(e)));
+  return html;
+}
+function botaoConfigEmp(e){
+  if(e.status==="quitado" || e.status==="vendido" || statusEmprestimo(e)==="quitado") return "";
+  return '<div class="btn-row" style="margin-bottom:8px;"><button class="btn btn-primary" onclick="Modals.open(\'config-emprestimo\',\''+e.id+'\')">⚙️ Mais configurações</button></div>';
+}
+function sheetConfigEmprestimo(id){
+  var e = achaEmp(id);
+  if(!e) return "";
+  var soJuros = e.tipoCobranca==="juros";
+  function op(emoji, titulo, desc, modal){
+    return '<div class="row" onclick="Modals.open(\''+modal+'\',\''+e.id+'\')"><div class="emoji">'+emoji+'</div><div class="info"><div class="title">'+titulo+'</div><div class="meta" style="white-space:normal;">'+desc+'</div></div>'+ic("chevR")+'</div>';
+  }
+  var html = '<h3>⚙️ Configurações</h3><div class="sheet-sub">Empréstimo de '+esc(pessoaNome(e.pessoaId))+'</div>';
+  html += '<div class="card" style="margin-bottom:12px;">'+linhaKpi("Dinheiro emprestado", fmtBRL(e.valorOriginal))+resumoJurosHTML(e)
+    + linhaKpi("Já pagou ao todo", fmtBRL(recebidoEmprestimo(e)))+linhaKpi("Falta receber", fmtBRL(restanteEmprestimo(e)))+'</div>';
+  html += '<div class="list">'
+    + op("💵","Colocar mais dinheiro","A pessoa pegou mais um valor","mais-dinheiro")
+    + op("📅","Colocar mais prazo",soJuros?"Mais meses de juros":"Mais parcelas no final, ou dividir o que falta","estender-emprestimo")
+    + op("📈","Mudar os juros","Vale só para o que ainda falta pagar","mudar-juros")
+    + (soJuros ? "" : op("🧮","Mudar as parcelas","Escolher quantas faltam e o valor de cada uma","mudar-parcelas"))
+    + '</div>';
+  return html + '<div class="btn-row" style="margin-top:12px;"><button class="btn btn-secondary" onclick="Modals.open(\'ver-emprestimo\',\''+e.id+'\')">Voltar</button></div>';
+}
+function campoNum(id, rotulo, valor, passo, extra){
+  return '<div class="field"><label>'+rotulo+'</label><input id="'+id+'" type="number" inputmode="decimal" min="0" step="'+passo+'" value="'+valor+'" oninput="'+(extra||"")+'Forms.previewConfigEmp()"></div>';
+}
+/* tela única para: mais-dinheiro, mudar-juros e mudar-parcelas */
+function sheetMudarEmprestimo(id, acao){
+  var e = achaEmp(id);
+  if(!e) return "";
+  var soJuros = e.tipoCobranca==="juros";
+  var titulo = {"mais-dinheiro":"💵 Colocar mais dinheiro","mudar-juros":"📈 Mudar os juros","mudar-parcelas":"🧮 Mudar as parcelas"}[acao];
+  var html = '<h3>'+titulo+'</h3><div class="sheet-sub">'+esc(pessoaNome(e.pessoaId))+' • '+(soJuros?'juro de '+fmtBRL(e.jurosMensal)+' por mês':'falta '+fmtBRL(restanteEmprestimo(e))+' em '+parcelasPendentes(e).length+' parcela(s)')+'</div>';
+  if(acao==="mais-dinheiro") html += campoNum("f_cfg_extra","Quanto a pessoa pegou a mais? (R$)","","0.01", soJuros?"":"Forms.sugerirParcela();");
+  if(soJuros){
+    html += campoNum("f_cfg_juros","Juros por mês (%)",e.jurosPercent,"0.1");
+    var meses = e.jurosOcorrencias.filter(function(o){ return o.status!=="pago"; });
+    var padrao = (meses.find(function(o){ return o.vencimento>=todayISO(); })||{}).mesAno;
+    if(meses.length) html += '<div class="field"><label>Novo valor a partir de</label><select id="f_cfg_mes" onchange="Forms.previewConfigEmp()">'
+      + meses.map(function(o){ return '<option value="'+o.mesAno+'"'+(o.mesAno===padrao?" selected":"")+'>'+monthLabel(o.mesAno)+' (vence '+fmtDate(o.vencimento)+')</option>'; }).join("")+'</select></div>';
+  } else if(acao==="mudar-juros"){
+    html += campoNum("f_cfg_juros","Novos juros (%)","","0.1");
+    html += '<div class="field"><label>Como cobrar</label><select id="f_cfg_modo" onchange="Forms.previewConfigEmp()"><option value="mensal">% ao mês, em cada parcela que falta</option><option value="total">% uma vez só</option></select>'
+      + '<div class="hint">A conta é feita sobre o dinheiro emprestado que ainda falta voltar, sem os juros.</div></div>';
+  } else {
+    var pend = parcelasPendentes(e);
+    html += '<div class="field-row">'+campoNum("f_cfg_qtd","Quantas parcelas faltam",pend.length||1,"1", acao==="mais-dinheiro"?"Forms.sugerirParcela();":"")
+      + campoNum("f_cfg_valor","Valor de cada uma (R$)",pend.length?Number(pend[0].valor).toFixed(2):"","0.01","this.dataset.mexeu=1;")+'</div>';
+    html += '<div class="hint" style="margin:-6px 0 12px;">'+(acao==="mais-dinheiro"?'O app sugere o valor usando os mesmos juros. Você pode trocar.':'As parcelas já pagas não mudam.')+'</div>';
+  }
+  html += '<div class="card" id="cfg_preview" data-emp="'+e.id+'" data-acao="'+acao+'"></div>';
+  return html + '<div class="btn-row" style="margin-top:14px;"><button class="btn btn-secondary" onclick="Modals.open(\'config-emprestimo\',\''+e.id+'\')">Voltar</button>'
+    + '<button class="btn btn-primary" onclick="Actions.confirmarConfigEmp(\''+e.id+'\',\''+acao+'\')">Confirmar</button></div>';
+}
+function jurosSugerido(e, extra){ return e.valorOriginal ? Math.max(0, extra*e.valorJuros/e.valorOriginal) : 0; }
+/* lê a tela e devolve o que vai mudar, ou {erro} */
+function calcularConfigEmp(e, acao){
+  var extra = 0;
+  if(acao==="mais-dinheiro"){
+    extra = r2(lerNum("f_cfg_extra"));
+    if(!extra) return { erro:"Informe quanto a pessoa pegou a mais." };
+  }
+  if(e.tipoCobranca==="juros"){
+    var pj = lerNum("f_cfg_juros");
+    if(pj===null) return { erro:"Informe os juros por mês." };
+    var sel = document.getElementById("f_cfg_mes");
+    return { extra:extra, percent:pj, mes: sel ? sel.value : currentMesAno(), original:r2(e.valorOriginal+extra), mensal:r2((e.valorOriginal+extra)*pj/100) };
+  }
+  var pend = parcelasPendentes(e);
+  var falta = r2(pend.reduce(function(s,p){ return s+p.valor; },0));
+  var principal = r2(falta - pend.reduce(function(s,p){ return s+jurosDaParcela(e,p); },0));
+  if(acao==="mudar-juros"){
+    var pc = lerNum("f_cfg_juros");
+    if(pc===null) return { erro:"Informe os novos juros." };
+    if(!pend.length) return { erro:"Não há parcelas em aberto." };
+    var meses = document.getElementById("f_cfg_modo").value==="mensal" ? pend.length : 1;
+    var tot = r2(principal + principal*pc/100*meses);
+    return { extra:0, n:pend.length, total:tot, cada:dividirCentavos(tot,pend.length)[0], juros:r2(tot-principal) };
+  }
+  var n = lerNum("f_cfg_qtd"), v = lerNum("f_cfg_valor");
+  if(!n || n!==Math.floor(n) || n>120) return { erro:"Informe quantas parcelas faltam (de 1 a 120)." };
+  if(!v) return { erro:"Informe o valor de cada parcela." };
+  var alvo = falta + extra + jurosSugerido(e, extra);
+  var total = totalCombinado(v, n, alvo);
+  var minimo = r2(principal+extra);
+  if(total<minimo) total = totalCombinado(v, n, minimo);
+  if(total<minimo) return { erro:"Assim ela pagaria "+brlReal(total)+", menos que os "+brlReal(minimo)+" emprestados que faltam voltar." };
+  return { extra:extra, n:n, total:total, cada:r2(v), juros:r2(total-minimo) };
+}
+window.Forms.sugerirParcela = function(){
+  var campo = document.getElementById("f_cfg_valor"), box = document.getElementById("cfg_preview");
+  if(!campo || !box || campo.dataset.mexeu) return;
+  var e = achaEmp(box.dataset.emp), extra = lerNum("f_cfg_extra")||0, n = lerNum("f_cfg_qtd");
+  if(!n) return;
+  var falta = parcelasPendentes(e).reduce(function(s,p){ return s+p.valor; },0);
+  campo.value = r2((falta+extra+jurosSugerido(e,extra))/n).toFixed(2);
+};
+window.Forms.previewConfigEmp = function(){
+  var box = document.getElementById("cfg_preview");
+  if(!box) return;
+  var e = achaEmp(box.dataset.emp), c = calcularConfigEmp(e, box.dataset.acao);
+  if(c.erro){ box.innerHTML = '<div class="hint" style="margin:0;">'+esc(c.erro)+'</div>'; return; }
+  var html = c.extra ? linhaKpi("Dinheiro emprestado", fmtBRL(e.valorOriginal)+' → '+fmtBRL(e.valorOriginal+c.extra)) : "";
+  if(e.tipoCobranca==="juros") html += linhaKpi("Juro por mês", fmtBRL(e.jurosMensal)+' → '+fmtBRL(c.mensal));
+  else html += linhaKpi("Vai pagar", c.n+' × '+fmtBRL(c.cada))+linhaKpi("Total que falta", fmtBRL(restanteEmprestimo(e))+' → '+fmtBRL(c.total))
+    + linhaKpi("Juros que faltam", fmtBRL(jurosFaltaEmprestimo(e))+' → '+fmtBRL(c.juros));
+  box.innerHTML = html;
+};
+window.Actions.confirmarConfigEmp = function(id, acao){
+  var e = achaEmp(id);
+  if(!e) return;
+  var c = calcularConfigEmp(e, acao);
+  if(c.erro){ showToast(c.erro); return; }
+  if(e.tipoCobranca==="juros"){
+    e.valorOriginal = c.original;
+    mudarJurosMensal(e, c.percent, c.mes);
+  } else {
+    reprogramarParcelas(e, c.n, c.total, c.cada, c.extra);
+  }
+  var nome = pessoaNome(e.pessoaId);
+  if(c.extra){
+    e.aportes = (e.aportes||[]).concat({ data:todayISO(), valor:c.extra });
+    pushEvento("emprestimo", "Mais dinheiro emprestado para "+nome, c.extra);
+  } else pushEvento("emprestimo", (acao==="mudar-juros"?"Juros":"Parcelas")+" do empréstimo de "+nome+" alterados", 0);
+  scheduleSave();
+  Modals.open("ver-emprestimo", e.id);
+  showToast("Empréstimo atualizado ✓");
+};
+
+/* ============================== COBRANÇA PELO WHATSAPP ============================== */
+/* devolve só os dígitos com o código do país (55 = Brasil) ou "" se não for válido */
+function normalizarWhatsapp(txt){
+  txt = String(txt||"").trim();
+  var d = txt.replace(/\D/g,"");
+  if(txt.charAt(0)==="+" && d.slice(0,2)!=="55") return d.length>=8 && d.length<=15 ? d : "";
+  d = d.replace(/^0+/,"");
+  if(d.length===10 || d.length===11) return "55"+d;
+  if((d.length===12 || d.length===13) && d.slice(0,2)==="55") return d;
+  return "";
+}
+function fmtWhatsapp(d){
+  var m = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(d||"");
+  return m ? "("+m[1]+") "+m[2]+"-"+m[3] : (d ? "+"+d : "");
+}
+function campoWhatsapp(valor){
+  var temAgenda = ("contacts" in navigator) && ("ContactsManager" in window);
+  return '<input id="f_whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="(11) 91234-5678" value="'+attr(valor)+'">'
+    + (temAgenda ? '<button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="Actions.escolherContato()">📇 Escolher dos contatos</button>' : '')
+    + '<div class="hint">Com DDD. Serve para mandar a cobrança com um toque.</div>';
+}
+/* na lista de parcelas o botão só aparece perto do vencimento ou depois dele */
+function podeCobrar(e, vencimento){
+  return e.status!=="vendido" && e.status!=="quitado" && vencimento <= isoMaisDias(todayISO(),5);
+}
+function botaoCobrar(empId, tipo, ref, pequeno){
+  return '<button class="btn '+(pequeno?"btn-sm ":"")+'btn-success" onclick="Actions.cobrarWhatsapp(\''+empId+'\',\''+tipo+'\',\''+ref+'\')">💬 Cobrar no WhatsApp</button>';
+}
+function textoCobranca(empId, tipo, ref){
+  var e = STATE.emprestimos.find(function(x){return x.id===empId;});
+  if(!e) return null;
+  var item = tipo==="juros"
+    ? e.jurosOcorrencias.find(function(o){return o.mesAno===ref;})
+    : e.parcelas.find(function(p){return String(p.numero)===String(ref);});
+  if(!item) return null;
+  var hoje = todayISO(), v = item.vencimento;
+  var quando = v===hoje ? "vence hoje"
+    : v===isoMaisDias(hoje,1) ? "vence amanhã"
+    : v>hoje ? "vence no dia "+fmtDate(v)
+    : "venceu no dia "+fmtDate(v)+" e ainda está em aberto";
+  var oque = tipo==="juros" ? "o juro de "+monthLabel(ref) : "a parcela "+item.numero+"/"+e.qtdParcelas;
+  return "Oi, "+pessoaNome(e.pessoaId).trim().split(/\s+/)[0]+"! Passando para lembrar que "+oque+", no valor de "+brlReal(item.valor).replace(/\u00a0/g," ")+", "+quando+". Se já pagou, pode desconsiderar. Obrigado!";
+}
+/* dados = "pessoa" ou "pessoa|empréstimo|tipo|ref" quando veio do botão de cobrar */
+function sheetWhatsapp(dados){
+  var d = String(dados||"").split("|");
+  var p = STATE.pessoas.find(function(x){return x.id===d[0];});
+  if(!p) return "";
+  return '<h3>💬 WhatsApp de '+esc(p.nome)+'</h3><div class="sheet-sub">'+(d[1]?"Falta o número para abrir a cobrança":"Número usado para mandar as cobranças")+'</div>'
+    + '<div class="field"><label>Número</label>'+campoWhatsapp(fmtWhatsapp(p.whatsapp))+'</div>'
+    + '<div class="btn-row"><button class="btn btn-secondary" onclick="Modals.close()">Cancelar</button>'
+    + '<button class="btn btn-primary" onclick="Actions.salvarWhatsapp(\''+attr(dados)+'\')">'+(d[1]?"Salvar e cobrar":"Salvar")+'</button></div>';
+}
+window.Actions.cobrarWhatsapp = function(empId, tipo, ref){
+  var e = STATE.emprestimos.find(function(x){return x.id===empId;});
+  var p = e && STATE.pessoas.find(function(x){return x.id===e.pessoaId;});
+  var texto = textoCobranca(empId, tipo, ref);
+  if(!p || !texto){ showToast("Cobrança não encontrada."); return; }
+  if(!p.whatsapp){ Modals.open("whatsapp", [p.id, empId, tipo, ref].join("|")); return; }
+  window.open("https://wa.me/"+p.whatsapp+"?text="+encodeURIComponent(texto), "_blank", "noopener");
+};
+window.Actions.salvarWhatsapp = function(dados){
+  var d = String(dados).split("|");
+  var p = STATE.pessoas.find(function(x){return x.id===d[0];});
+  if(!p) return;
+  var txt = document.getElementById("f_whatsapp").value.trim();
+  var num = normalizarWhatsapp(txt);
+  if((txt || d[1]) && !num){ showToast("Número inválido. Use DDD + número."); return; }
+  p.whatsapp = num;
+  doSave();
+  Modals.close(); render();
+  showToast(num ? "WhatsApp salvo ✓" : "WhatsApp removido");
+  if(d[1]) Actions.cobrarWhatsapp(d[1], d[2], d[3]);
+};
+window.Actions.escolherContato = function(){
+  navigator.contacts.select(["name","tel"], {multiple:false}).then(function(lista){
+    if(!lista || !lista.length) return;
+    var c = lista[0], tels = c.tel||[];
+    var bom = tels.find(function(x){ return normalizarWhatsapp(x); });
+    var campo = document.getElementById("f_whatsapp");
+    if(!campo) return;
+    if(!tels.length){ showToast("Esse contato não tem telefone."); return; }
+    campo.value = bom ? fmtWhatsapp(normalizarWhatsapp(bom)) : tels[0];
+    if(!bom) showToast("Confira o número: falta o DDD.");
+    var nome = document.getElementById("f_pessoa_nome");
+    if(nome && !nome.value.trim() && c.name && c.name[0]) nome.value = c.name[0];
+  }).catch(function(){ showToast("Não foi possível abrir os contatos."); });
 };
 
 /* ============================== ALARMES E AVISOS DE VENCIMENTO ============================== */
@@ -3511,6 +3846,7 @@ function ultimaParcela(lista){
 /* empréstimo parcelado: modo "cobrar" adiciona parcelas novas (valor a mais = juros);
    modo "redividir" espalha o que falta pagar em mais parcelas (total igual) */
 function estenderEmprestimoParcelado(e, n, modo, valorNova){
+  congelarJuros(e);
   var dia = dayOf(e.primeiraDataPagamento);
   var ult = ultimaParcela(e.parcelas);
   var proxNum = Math.max(e.qtdParcelas||0, ult?ult.numero:0) + 1;
@@ -3524,16 +3860,19 @@ function estenderEmprestimoParcelado(e, n, modo, valorNova){
     var pend = e.parcelas.filter(function(x){ return x.status!=="pago" && x.status!=="cancelado"; });
     var falta = pend.reduce(function(s,x){ return s+x.valor; },0);
     var todas = pend.concat(novas);
+    var js = dividirCentavos(r2(pend.reduce(function(s,x){ return s+x.juros; },0)), todas.length);
+    todas.forEach(function(x,i){ x.juros = js[i]; });
     var base = Math.floor(falta/todas.length*100)/100, soma = 0;
     todas.forEach(function(x,idx){
       x.valor = (idx===todas.length-1) ? Math.round((falta-soma)*100)/100 : base;
       soma += x.valor;
     });
   } else {
-    novas.forEach(function(x){ x.valor = valorNova; });
+    novas.forEach(function(x){ x.valor = valorNova; x.juros = valorNova; });
     var extra = Math.round(valorNova*n*100)/100;
     e.valorTotal = Math.round((e.valorTotal+extra)*100)/100;
     e.valorJuros = Math.round((e.valorJuros+extra)*100)/100;
+    atualizarPercentual(e);
   }
   e.parcelas = e.parcelas.concat(novas);
   e.qtdParcelas = proxNum + n - 1;
